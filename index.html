@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AdapTreker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: спокійний робочий інструмент керівника, мінімалізм
+   IDEA: світлофор адаптації, рядок клітинок на кожного новачка
+   PICTURE: дошка новачків × 7 точок, колір лише там, де він щось означає
+   COLOUR and TYPE: білий фон, графітовий текст, зелений/бурштиновий/червоний лише для статусів; Onest
+   LAYOUT: верхня панель, банер «з ким говорити», рядок показників, дошка + картка новачка поруч */
+:root{color-scheme:light dark;
+--bg:light-dark(#fafafa,#0e0f12);--card:light-dark(#fff,#17181c);--ink:light-dark(#111113,#f4f4f5);--mute:light-dark(#63636b,#a1a1aa);--line:light-dark(#ececef,#26272b);--soft:light-dark(#f4f4f5,#1f2025);
+--ok:light-dark(#12703f,#4ade80);--okbg:light-dark(#e7f5ed,#12301f);--due:light-dark(#7a5200,#fbbf24);--duebg:light-dark(#fff3cd,#3a2e0a);--bad:#d92d20;--badt:light-dark(#b42318,#f87171);--badbg:light-dark(#fef3f2,#2a1513);
+--btn:light-dark(#111113,#f4f4f5);--btnt:light-dark(#fff,#111113)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Onest,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid #2563eb;outline-offset:2px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.mark{display:grid;grid-template-columns:repeat(2,8px);gap:2px}
+.mark i{width:8px;height:8px;border-radius:2px;background:var(--ok)}.mark i:nth-child(3){background:#f0b000}.mark i:nth-child(4){background:var(--line)}
+.org{color:var(--mute);font-size:14px;padding-left:14px;border-left:1px solid var(--line)}
+.sp{flex:1}
+.save{font-size:13px;color:var(--mute)}
+.btn{min-height:40px;padding:0 16px;border-radius:10px;background:var(--btn);color:var(--btnt);font-weight:600;font-size:14px;white-space:nowrap}
+.btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.red{background:var(--bad);color:#fff}
+.link{color:var(--mute);font-size:14px;min-height:36px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--ink)}
+h1,h2,h3{margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(26px,3vw,34px);font-weight:700;line-height:1.1}
+.hero{padding:32px 0 18px}
+.sub{color:var(--mute);margin:6px 0 0}
+.alert{border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;background:var(--okbg);color:var(--ok)}
+.alert.hot{background:var(--badbg);color:var(--badt)}
+.alert b{font-weight:600}
+.alert ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;flex:1 1 320px;color:var(--ink)}
+.alert li button{text-align:left;padding:2px 0;min-height:32px}
+.alert li button span{color:var(--mute)}
+.alert li button:hover b{text-decoration:underline}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.kpi{padding:16px 20px;border-left:1px solid var(--line)}.kpi:first-child{border-left:0}
+.kpi b{display:block;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:13px}
+.kpi b small{font-size:15px;color:var(--mute);font-weight:500}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px;align-items:start;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.tabs{display:flex;gap:4px;margin-bottom:10px;background:var(--soft);padding:4px;border-radius:10px;width:max-content}
+.tab{padding:0 14px;min-height:34px;border-radius:8px;font-size:14px;font-weight:500;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.head,.row{display:grid;grid-template-columns:minmax(190px,2.4fr) repeat(7,minmax(0,1fr));gap:6px;align-items:center}
+.head{font-size:12px;color:var(--mute);padding:6px 0 10px;line-height:1.25}
+.head span{text-align:center}
+.row{padding:8px 6px;margin:0 -6px;border-radius:10px}
+.row+.row{border-top:1px solid var(--line)}
+.row.sel{background:var(--soft);border-color:transparent}
+.row.sel+.row{border-color:transparent}
+.row.sel .c-fut{background:var(--card)}
+.who{text-align:left;min-height:44px;display:block;padding:2px 0}
+.who b{display:block;font-weight:600;line-height:1.3}
+.who small{font-size:13px;color:var(--mute)}
+.who .st-bad{color:var(--badt)}.who .st-due{color:var(--due)}.who .st-ok{color:var(--ok)}
+.c{height:40px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--soft);color:var(--mute);font-variant-numeric:tabular-nums;transition:transform .12s}
+.c:not(:disabled):hover{transform:translateY(-1px)}
+.c-ok{background:var(--okbg);color:var(--ok)}
+.c-due{background:var(--duebg);color:var(--due)}
+.c-bad{background:var(--bad);color:#fff}
+.c svg{width:16px;height:16px}
+.c:disabled{cursor:default}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.detail{position:sticky;top:76px}
+.dh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+h2{font-size:20px;font-weight:700}
+.meta{color:var(--mute);font-size:14px;margin-top:2px}
+.prog{height:6px;background:var(--soft);border-radius:9px;margin:14px 0 4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ink);border-radius:9px}
+.progl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+h3{font-size:13px;font-weight:600;color:var(--mute);margin:20px 0 8px}
+.ms{list-style:none;margin:0;padding:0}
+.ms li{display:flex;gap:12px;align-items:center;padding:5px 0}
+.ms .c{width:40px;height:36px;flex:none}
+.ms b{font-weight:500;font-size:14px}
+.ms small{display:block;color:var(--mute);font-size:12px;line-height:1.35}
+.ai{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}
+.aitag{font-size:11px;font-weight:600;color:#2563eb;background:light-dark(#eff4ff,#172038);padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
+details{border-top:1px solid var(--line);margin-top:18px;padding-top:6px}
+summary{cursor:pointer;font-weight:600;font-size:14px;min-height:40px;display:flex;align-items:center;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';margin-left:auto;color:var(--mute);font-size:18px;font-weight:400}
+details[open] summary::after{content:'–'}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,textarea{width:100%;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);transition:border-color .15s}
+input:focus,textarea:focus{border-color:var(--ink);outline:none}
+textarea{min-height:52px;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.note{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.note small{color:var(--mute)}
+.note p{margin:2px 0}
+.note em{font-style:normal;color:var(--mute)}
+.empty{color:var(--mute);padding:18px 0;font-size:14px}
+.pill{font-size:12px;padding:2px 9px;border-radius:99px;font-weight:600;white-space:nowrap}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-bad{background:var(--badbg);color:var(--badt)}
+.frow{display:grid;grid-template-columns:minmax(0,1.4fr) 200px minmax(0,2fr);gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.frow:first-child{border-top:0}
+.frow small{color:var(--mute)}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(10,10,12,.35);display:grid;place-items:center;padding:16px}
+.sheet[hidden]{display:none}
+.sheet form{width:min(420px,100%);background:var(--card);border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);transition:transform .25s,visibility .25s;background:var(--btn);color:var(--btnt);border-radius:12px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;font-size:14px;z-index:11;transition:transform .25s;max-width:calc(100% - 32px)}
+.toast:not(.on){visibility:hidden}
+.toast.on{transform:translateX(-50%)}
+.toast button{color:inherit;font-weight:600;padding:6px 10px;border-radius:8px;background:rgba(127,127,127,.25)}
+.foot{font-size:12px;color:var(--mute);padding:0 0 30px}
+@media(max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}.detail{position:static}}
+@media(max-width:640px){.org{display:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--line)}.head{display:none}.row{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.who{grid-column:1/-1}.c{height:36px;font-size:12px}.frow{grid-template-columns:minmax(0,1fr) auto}.frow small{grid-column:1/-1}.hero{padding:22px 0 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <div class="logo"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>AdapTreker</div>
+  <span class="org">Відділ продажу</span>
+  <span class="sp"></span>
+  <span class="save" id="save" aria-live="polite"></span>
+  <button class="btn" id="addBtn">+ Новачок</button>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Адаптація новачків</h1>
+    <p class="sub">7 контрольних точок за перші 30 днів. Точка, прострочена більш ніж на 2 дні, означає розмову сьогодні.</p>
+  </section>
+  <section class="alert" id="alert" aria-live="polite"></section>
+  <section class="kpis" aria-label="Показники">
+    <div class="kpi"><b id="kAct">0</b><span>В адаптації</span></div>
+    <div class="kpi"><b id="kOk">0</b><span>Ідуть за графіком</span></div>
+    <div class="kpi"><b id="kBad">0</b><span>Потрібна розмова сьогодні</span></div>
+    <div class="kpi"><b id="kRet">—</b><span>Пройшли випробувальний</span></div>
+  </section>
+  <section class="layout">
+    <div class="card">
+      <div class="tabs" role="tablist"><button class="tab" role="tab" data-tab="act" id="tAct"></button><button class="tab" role="tab" data-tab="fin" id="tFin"></button></div>
+      <div id="boardWrap">
+        <div class="head" id="head"><span style="text-align:left">Новачок</span></div>
+        <div id="board"></div>
+        <div class="legend"><span><i style="background:var(--okbg);box-shadow:inset 0 0 0 1.5px var(--ok)"></i>виконано</span><span><i style="background:var(--duebg);box-shadow:inset 0 0 0 1.5px var(--due)"></i>термін настав</span><span><i style="background:var(--bad)"></i>прострочено понад 2 дні</span><span><i style="background:var(--soft)"></i>ще попереду · число = день</span></div>
+      </div>
+      <div id="fin" hidden></div>
+    </div>
+    <aside class="card detail" id="detail" aria-label="Картка новачка"></aside>
+  </section>
+  <p class="foot" id="foot"></p>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <form id="add">
+    <h2>Новий новачок</h2>
+    <label for="aName">Ім'я та прізвище</label><input id="aName" required autocomplete="off">
+    <label for="aStart">Перший робочий день</label><input id="aStart" type="date" required>
+    <label for="aMentor">Наставник</label><input id="aMentor" autocomplete="off" list="mentors"><datalist id="mentors"></datalist>
+    <div class="acts"><button class="btn" type="submit">Додати в трекер</button><button class="btn line" type="button" id="addCancel">Скасувати</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Скасувати</button></div>
+
+<script id="state" type="application/json">{"sample":true,"hires":[
+{"id":"h1","name":"Максим Бондар","off":-11,"mentor":"Андрій Мельник","state":"active","done":{"0":-10,"1":-8,"2":-6},"notes":[{"off":-4,"win":"Прослухав дзвінки, тест здав на 85%","stuck":"Боюся першого дзвінка, наставник постійно зайнятий","need":"Щоб хтось послухав мій перший дзвінок"}]},
+{"id":"h2","name":"Артем Кравець","off":-8,"mentor":"Тетяна Гнатюк","state":"active","done":{"0":-8,"1":-5},"notes":[{"off":-2,"win":"Розібрався з CRM","stuck":"Не встиг підготуватися до тесту, плутаю тарифи","need":"Коротку шпаргалку по тарифах"}]},
+{"id":"h3","name":"Олена Шевчук","off":-21,"mentor":"Тетяна Гнатюк","state":"active","done":{"0":-21,"1":-19,"2":-17,"3":-15,"4":-12},"notes":[{"off":-7,"win":"Три кваліфіковані ліди за тиждень","stuck":"Довго чекаю погодження знижок","need":"Зрозуміти, яку знижку можу давати сама"}]},
+{"id":"h4","name":"Анна Руденко","off":-27,"mentor":"Андрій Мельник","state":"active","done":{"0":-27,"1":-25,"2":-23,"3":-21,"4":-18,"5":-9},"notes":[{"off":-6,"win":"Закрила першу угоду на 48 000 грн","stuck":"Нічого критичного","need":"Більше теплих лідів"}]},
+{"id":"h5","name":"Віктор Олійник","off":-15,"mentor":"Андрій Мельник","state":"active","done":{"0":-15,"1":-13,"2":-11,"3":-9,"4":-6},"notes":[]},
+{"id":"h6","name":"Ірина Коваль","off":-3,"mentor":"Андрій Мельник","state":"active","done":{"0":-3,"1":-1},"notes":[]},
+{"id":"h7","name":"Софія Мороз","off":-1,"mentor":"Тетяна Гнатюк","state":"active","done":{"0":-1},"notes":[]},
+{"id":"h8","name":"Роман Ткач","off":-64,"mentor":"Тетяна Гнатюк","state":"passed","done":{"0":-64,"1":-62,"2":-60,"3":-58,"4":-55,"5":-44,"6":-34},"notes":[]},
+{"id":"h9","name":"Наталія Лисенко","off":-80,"mentor":"Андрій Мельник","state":"passed","done":{"0":-80,"1":-78,"2":-76,"3":-74,"4":-70,"5":-61,"6":-50},"notes":[]},
+{"id":"h10","name":"Юрій Павленко","off":-95,"mentor":"Тетяна Гнатюк","state":"passed","done":{"0":-95,"1":-93,"2":-91,"3":-89,"4":-86,"5":-77,"6":-65},"notes":[]},
+{"id":"h11","name":"Дмитро Савчук","off":-50,"mentor":"Андрій Мельник","state":"left","reason":"Два тижні без заявок, вирішив, що не впорається","done":{"0":-48,"1":-45},"notes":[]}
+]}</script>
+<script>
+{
+const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const M = [
+  {d:1,s:'Доступи',t:'Доступи і наставник',h:'CRM і пошта працюють, закріплено наставника'},
+  {d:3,s:'10 дзвінків',t:'10 дзвінків за чек-листом',h:'Прослухано й розібрано з наставником'},
+  {d:5,s:'Тест',t:'Тест\u00a0≥\u00a080%',h:'Знання продукту та скриптів'},
+  {d:7,s:'1-й дзвінок',t:'Перший дзвінок',h:'Самостійно, наставник слухає'},
+  {d:10,s:'1-а заявка',t:'Перша заявка',h:'Заявка в роботі в CRM'},
+  {d:20,s:'1-а угода',t:'Перша угода',h:'Або кваліфіковані ліди за планом'},
+  {d:30,s:'Рішення',t:'Рішення',h:'Продовжуємо, посилюємо підтримку чи прощаємось'}
+];
+const CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+const DAY = 864e5;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const parse = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, m-1, d); };
+const shift = n => { const d = today(); d.setDate(d.getDate() + n); return iso(d); };
+const fmt = s => s ? parse(s).toLocaleDateString('uk-UA', {day:'numeric', month:'short'}) : '';
+const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
+
+let S;
+try { S = JSON.parse($('state').textContent); } catch (e) { S = {hires: []}; }
+function normalize(st) {
+  for (const h of st.hires) {
+    if (!h.start && typeof h.off === 'number') h.start = shift(h.off);
+    delete h.off;
+    h.done = h.done || {};
+    for (const k in h.done) if (typeof h.done[k] === 'number') h.done[k] = shift(h.done[k]);
+    h.notes = (h.notes || []).map(n => { if (!n.date && typeof n.off === 'number') n.date = shift(n.off); delete n.off; return n; });
+  }
+  return st;
+}
+S = normalize(S);
+
+let art = null, mode = 'wait', sel = null, tab = 'act', sample = null, aiBusy = false, aiText = '', aiFor = null, undoFn = null, toastT = null;
+try { sel = localStorage.getItem('adt-sel'); } catch (e) {}
+
+const dayN = h => Math.floor((today() - parse(h.start)) / DAY) + 1;
+function cs(h, i) {
+  if (h.done[i]) return 'ok';
+  if (h.state !== 'active') return 'na';
+  const n = dayN(h);
+  if (n > M[i].d + 2) return 'bad';
+  if (n >= M[i].d) return 'due';
+  return 'fut';
+}
+const hs = h => { const a = M.map((_, i) => cs(h, i)); return a.includes('bad') ? 'bad' : a.includes('due') ? 'due' : 'ok'; };
+const firstOf = (h, k) => M.findIndex((_, i) => cs(h, i) === k);
+const WORD = {ok:'виконано', due:'термін настав', bad:'прострочено', fut:'ще попереду', na:'не виконано'};
+const active = () => S.hires.filter(h => h.state === 'active');
+const canEdit = () => mode !== 'ro';
+function statusLine(h) {
+  const st = hs(h);
+  if (st === 'bad') { const i = firstOf(h, 'bad'); return `<span class="st-bad">Прострочено: ${esc(M[i].t.toLowerCase())}</span>`; }
+  if (st === 'due') { const i = firstOf(h, 'due'); return `<span class="st-due">Зараз: ${esc(M[i].t.toLowerCase())}</span>`; }
+  return '<span class="st-ok">За графіком</span>';
+}
+const cell = (h, i, cls = '') => { const c = cs(h, i); return `<button class="c c-${c}${cls}" data-cell="${esc(h.id)}:${i}" ${canEdit() ? '' : 'disabled'} title="${esc(M[i].t)} · день ${M[i].d}: ${WORD[c]}${h.done[i] ? ' ' + fmt(h.done[i]) : ''}" aria-label="${esc(h.name)}, ${esc(M[i].t)}: ${WORD[c]}">${c === 'ok' ? CHECK : M[i].d}</button>`; };
+
+function render() {
+  const act = active();
+  const bads = act.filter(h => hs(h) === 'bad');
+  const ok = act.filter(h => hs(h) === 'ok').length;
+  const fin = S.hires.filter(h => h.state !== 'active');
+  const passed = fin.filter(h => h.state === 'passed').length;
+  $('kAct').textContent = act.length;
+  $('kOk').innerHTML = act.length ? ok + ' <small>з ' + act.length + '</small>' : '0';
+  $('kBad').textContent = bads.length;
+  $('kBad').style.color = bads.length ? 'var(--badt)' : '';
+  $('kRet').innerHTML = fin.length ? passed + ' <small>з ' + fin.length + '</small>' : '—';
+
+  const A = $('alert');
+  A.classList.toggle('hot', bads.length > 0);
+  A.innerHTML = bads.length
+    ? `<b>Поговоріть сьогодні: ${bads.length} ${plural(bads.length, 'новачок', 'новачки', 'новачків')}</b><ul>${bads.map(h => { const i = firstOf(h, 'bad'); const late = dayN(h) - M[i].d; return `<li><button data-open="${esc(h.id)}"><b>${esc(h.name)}</b> <span>· ${esc(M[i].t.toLowerCase())}, прострочено на ${late} ${plural(late, 'день', 'дні', 'днів')}</span></button></li>`; }).join('')}</ul>`
+    : `<b>${act.length ? 'Усі новачки йдуть за графіком' : 'Додайте першого новачка, щоб почати'}</b>`;
+
+  $('tAct').textContent = 'В адаптації · ' + act.length;
+  $('tFin').textContent = 'Завершили · ' + fin.length;
+  $('tAct').setAttribute('aria-selected', tab === 'act'); $('tFin').setAttribute('aria-selected', tab === 'fin');
+  $('boardWrap').hidden = tab !== 'act'; $('fin').hidden = tab !== 'fin';
+
+  const order = {bad:0, due:1, ok:2};
+  const list = act.slice().sort((a, b) => order[hs(a)] - order[hs(b)] || dayN(b) - dayN(a));
+  $('board').innerHTML = list.length ? list.map(h => `<div class="row${h.id === sel ? ' sel' : ''}">
+      <button class="who" data-open="${esc(h.id)}"><b>${esc(h.name)}</b><small>День ${dayN(h) > 0 ? dayN(h) : '0, старт ' + fmt(h.start)} · ${statusLine(h)}</small></button>
+      ${M.map((_, i) => cell(h, i)).join('')}</div>`).join('')
+    : '<p class="empty">Тут з\'являться новачки в адаптації. Натисніть «+ Новачок», щоб додати першого.</p>';
+
+  $('fin').innerHTML = fin.length ? fin.map(h => `<div class="frow"><button class="who" style="min-height:0" data-open="${esc(h.id)}"><b>${esc(h.name)}</b><small>старт ${fmt(h.start)}${h.mentor ? ' · ' + esc(h.mentor) : ''}</small></button><span class="pill ${h.state === 'passed' ? 'p-ok">Пройшов випробувальний' : 'p-bad">Звільнився'}</span><small>${esc(h.reason || '')}</small></div>`).join('') : '<p class="empty">Поки що ніхто не завершив адаптацію.</p>';
+
+  $('mentors').innerHTML = [...new Set(S.hires.map(h => h.mentor).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('');
+  renderDetail();
+  $('foot').textContent = (S.sample ? 'У трекері демо-новачки для презентації. ' : '') +
+    (mode === 'shared' ? 'Зміни зберігаються в самій сторінці й видні всім, з ким ви нею поділились.' : mode === 'local' ? 'Зміни зберігаються лише в цьому браузері.' : mode === 'ro' ? 'У вас доступ лише для перегляду.' : '');
+}
+
+function renderDetail() {
+  const D = $('detail');
+  const h = S.hires.find(x => x.id === sel) || active().find(x => hs(x) === 'bad') || active()[0] || S.hires[0];
+  if (!h) { D.innerHTML = '<h2>Картка новачка</h2><p class="empty">Оберіть новачка на дошці.</p>'; return; }
+  sel = h.id;
+  const n = Math.max(0, Math.min(30, dayN(h)));
+  D.innerHTML = `
+    <div class="dh"><div><h2>${esc(h.name)}</h2><div class="meta">${h.mentor ? 'Наставник ' + esc(h.mentor) + ' · ' : ''}старт ${fmt(h.start)}</div></div>
+    ${h.state === 'active' ? '' : `<span class="pill ${h.state === 'passed' ? 'p-ok">Пройшов' : 'p-bad">Звільнився'}</span>`}</div>
+    ${h.state === 'active' ? `<div class="prog" aria-hidden="true"><i style="width:${n / 30 * 100}%"></i></div><div class="progl"><span>День ${dayN(h)} з 30</span><span>${statusLine(h)}</span></div>` : (h.reason ? `<p class="meta" style="margin-top:10px">Причина: ${esc(h.reason)}</p>` : '')}
+    <h3>Контрольні точки</h3>
+    <ul class="ms">${M.map((m, i) => `<li>${cell(h, i)}<div><b>${esc(m.t)}</b><small>День ${m.d} · ${esc(m.h)}${h.done[i] ? ' · виконано ' + fmt(h.done[i]) : ''}</small></div></li>`).join('')}</ul>
+    <h3>Порада керівнику <span class="aitag">AI</span></h3>
+    <div id="aiBox"></div>
+    ${canEdit() ? `<details${(h.notes || []).length ? '' : ' open'}><summary>Нотатка щотижневої зустрічі</summary><form id="note">
+      <label for="nWin">Що вийшло цього тижня?</label><textarea id="nWin"></textarea>
+      <label for="nStuck">Де застряг?</label><textarea id="nStuck"></textarea>
+      <label for="nNeed">Чого не вистачає?</label><textarea id="nNeed"></textarea>
+      <div class="acts"><button class="btn" type="submit">Зберегти нотатку</button></div></form></details>` : ''}
+    ${(h.notes || []).slice().reverse().map(x => `<div class="note"><small>${fmt(x.date)}</small><p><em>Вийшло:</em> ${esc(x.win)}</p><p><em>Застряг:</em> ${esc(x.stuck)}</p><p><em>Бракує:</em> ${esc(x.need)}</p></div>`).join('')}
+    ${canEdit() ? `<div class="acts" style="border-top:1px solid var(--line);padding-top:10px">${h.state === 'active' ? `<button class="link" data-act="passed">Пройшов випробувальний</button><button class="link" data-act="left">Звільнився</button>` : `<button class="link" data-act="active">Повернути в адаптацію</button>`}<button class="link" data-act="del">Видалити</button>${S.sample ? '<button class="link" data-act="clear">Очистити демо-дані</button>' : ''}</div><div id="actForm"></div>` : ''}`;
+  renderAI();
+}
+
+function renderAI() {
+  const box = $('aiBox'); if (!box) return;
+  if (!sample) { box.innerHTML = `<p class="meta">${mode === 'wait' ? 'Підключаю AI-помічника…' : 'AI-порада доступна, коли сторінку відкрито в Claude.'}</p>`; return; }
+  box.innerHTML = `<button class="btn line" id="aiBtn" ${aiBusy ? 'disabled' : ''}>${aiBusy ? 'Аналізую…' : 'Що робити сьогодні?'}</button>${aiFor === sel && aiText ? '<div class="ai" id="aiOut"></div>' : ''}`;
+  const out = $('aiOut'); if (out) out.textContent = aiText;
+}
+async function askAI() {
+  const h = S.hires.find(x => x.id === sel); if (!h || aiBusy || !sample) return;
+  aiBusy = true; aiFor = h.id; aiText = ''; renderAI();
+  const lines = M.map((m, i) => `- День ${m.d}, ${m.t}: ${WORD[cs(h, i)]}`).join('\n');
+  const notes = (h.notes || []).slice(-3).map(x => `${x.date}: вийшло — ${x.win}; застряг — ${x.stuck}; бракує — ${x.need}`).join('\n') || 'немає';
+  const prompt = `Ти досвідчений керівник відділу продажу, який відповідає за адаптацію новачків. Проаналізуй дані одного новачка і дай пораду його керівнику.
+Новачок: ${h.name}. Наставник: ${h.mentor || 'не вказано'}. Статус: ${h.state === 'active' ? 'в адаптації, день ' + dayN(h) + ' з 30' : h.state === 'passed' ? 'пройшов випробувальний' : 'звільнився, причина: ' + (h.reason || 'не вказана')}.
+Контрольні точки:
+${lines}
+Нотатки щотижневих зустрічей:
+${notes}
+
+Відповідай українською, до 110 слів, простим текстом без markdown, рівно в такому форматі:
+Ризик: низький / середній / високий — одне речення чому.
+Що зробити сьогодні:
+1. ...
+2. ...
+Питання на зустріч: одне питання новачку.
+Спирайся лише на ці дані, нічого не вигадуй.`;
+  try {
+    const r = await sample(prompt, {modelTier:'quick', onText: ({text}) => { aiText = text; const o = $('aiOut'); if (o) o.textContent = text; else renderAI(); }});
+    aiText = r.text;
+  } catch (e) {
+    aiText = e && e.code === 'rate_limited' ? 'Забагато запитів. Спробуйте за хвилину.' : e && e.code === 'not_granted' ? 'Доступ до AI не надано.' : 'Не вдалося отримати пораду. Спробуйте ще раз.';
+    if (e && e.code === 'not_granted') sample = null;
+  }
+  aiBusy = false; renderAI();
+}
+
+function toast(text, undo) {
+  $('toastT').textContent = text; undoFn = undo; $('undo').hidden = !undo;
+  $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 3200);
+}
+let timer = null;
+function save(delay = 900) {
+  render();
+  if (mode === 'local') { try { localStorage.setItem('adt-state', JSON.stringify(S)); } catch (e) {} return; }
+  if (mode !== 'shared') return;
+  $('save').textContent = 'Збереження…';
+  clearTimeout(timer); timer = setTimeout(publish, delay);
+}
+async function publish() {
+  let src = null;
+  try { const r = await fetch('index.html', {cache:'no-store'}); if (r.ok) { const t = await r.text(); if (t.includes('id="state"')) src = t; } } catch (e) {}
+  if (!src) src = PRISTINE;
+  const json = JSON.stringify(S).replace(/</g, '\\u003c');
+  const html = src.replace(/<script id="state" type="application\/json">[\s\S]*?<\/script>/, () => '<script id="state" type="application/json">' + json + '<\/script>');
+  try { await art.publish(html); $('save').textContent = 'Збережено'; }
+  catch (e) {
+    if (e && (e.code === 'not_granted' || e.code === 'not_writer')) { mode = 'ro'; render(); }
+    else if (e && e.code === 'conflict') $('save').textContent = 'Оновлюю до свіжої версії…';
+    else $('save').textContent = 'Не вдалося зберегти';
+  }
+}
+const openSheet = () => { $('sheet').hidden = false; $('aStart').value = iso(today()); $('aName').focus(); };
+const closeSheet = () => { $('sheet').hidden = true; $('add').reset(); };
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('#addBtn')) { if (canEdit()) openSheet(); return; }
+  if (t.id === 'addCancel' || t.id === 'sheet') { closeSheet(); return; }
+  if (t.closest('#undo')) { if (undoFn) { undoFn(); undoFn = null; } $('toast').classList.remove('on'); return; }
+  const tb = t.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); return; }
+  const o = t.closest('[data-open]');
+  if (o) { sel = o.dataset.open; const h = S.hires.find(x => x.id === sel); if (h) tab = h.state === 'active' ? 'act' : 'fin'; try { localStorage.setItem('adt-sel', sel); } catch (x) {} render(); if (innerWidth < 960) $('detail').scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  const c = t.closest('[data-cell]');
+  if (c && canEdit()) {
+    const [id, i] = c.dataset.cell.split(':'); const h = S.hires.find(x => x.id === id); if (!h) return;
+    const prev = h.done[i];
+    if (prev) delete h.done[i]; else h.done[i] = iso(today());
+    sel = id; save(3500);
+    toast((prev ? 'Знято позначку: ' : 'Виконано: ') + M[i].t + ' · ' + h.name, () => { if (prev) h.done[i] = prev; else delete h.done[i]; save(900); });
+    return;
+  }
+  if (t.closest('#aiBtn')) { askAI(); return; }
+  const a = t.closest('[data-act]'); if (!a) return;
+  const h = S.hires.find(x => x.id === sel); const act = a.dataset.act;
+  if (act === 'clear') { S.hires = S.hires.filter(x => !/^h\d+$/.test(x.id)); S.sample = false; sel = null; save(); return; }
+  if (!h) return;
+  if (act === 'passed' || act === 'active') { const ps = h.state; h.state = act; delete h.reason; tab = act === 'active' ? 'act' : 'fin'; save(3500); toast(act === 'passed' ? h.name + ' пройшов випробувальний' : h.name + ' знову в адаптації', () => { h.state = ps; tab = ps === 'active' ? 'act' : 'fin'; save(900); }); return; }
+  if (act === 'left') { $('actForm').innerHTML = `<form id="leftF"><label for="lR">Причина звільнення. Запитайте: у який момент вирішили піти?</label><textarea id="lR" required></textarea><div class="acts"><button class="btn red" type="submit">Позначити звільнення</button></div></form>`; $('lR').focus(); return; }
+  if (act === 'del') { $('actForm').innerHTML = `<div class="acts"><span>Видалити ${esc(h.name)} з трекера разом з нотатками?</span><button class="btn red" data-act="delYes">Видалити</button><button class="btn line" data-act="delNo">Залишити</button></div>`; return; }
+  if (act === 'delNo') { $('actForm').innerHTML = ''; return; }
+  if (act === 'delYes') { const idx = S.hires.indexOf(h); S.hires.splice(idx, 1); sel = null; save(3500); toast(h.name + ' видалено', () => { S.hires.splice(idx, 0, h); sel = h.id; save(900); }); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'add') {
+    const name = $('aName').value.trim(); if (!name) return;
+    const h = {id: uid(), name, start: $('aStart').value || iso(today()), mentor: $('aMentor').value.trim(), state:'active', done:{}, notes:[]};
+    S.hires.push(h); sel = h.id; tab = 'act'; closeSheet(); save(); toast(name + ' додано в трекер');
+  } else if (f.id === 'note') {
+    const h = S.hires.find(x => x.id === sel); if (!h) return;
+    const n = {date: iso(today()), win: $('nWin').value.trim(), stuck: $('nStuck').value.trim(), need: $('nNeed').value.trim()};
+    if (!n.win && !n.stuck && !n.need) return;
+    h.notes.push(n); save(); toast('Нотатку збережено');
+  } else if (f.id === 'leftF') {
+    const h = S.hires.find(x => x.id === sel); if (!h) return;
+    h.state = 'left'; h.reason = $('lR').value.trim(); tab = 'fin'; save();
+  }
+});
+
+$('head').insertAdjacentHTML('beforeend', M.map(m => `<span>${esc(m.s)}<br>день ${m.d}</span>`).join(''));
+render();
+
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('artifact').then(a => {
+    art = a;
+    if (a) mode = 'shared';
+    else { mode = 'local'; try { const l = localStorage.getItem('adt-state'); if (l) S = normalize(JSON.parse(l)); } catch (e) {} }
+    render();
+  }).catch(() => { mode = 'local'; render(); });
+  window.claude.use('sample').then(s => { sample = s; renderAI(); }).catch(() => {});
+} else {
+  mode = 'local';
+  try { const l = localStorage.getItem('adt-state'); if (l) S = normalize(JSON.parse(l)); } catch (e) {}
+  render();
+}
+}
+</script>
+</body>
+</html>
